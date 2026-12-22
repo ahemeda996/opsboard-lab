@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opsboard
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: opsboard }
+  template:
+    metadata:
+      labels: { app: opsboard }
+    spec:
+      containers:
+        - name: opsboard
+          image: ghcr.io/REPLACE_ME/opsboard:REPLACE_TAG
+          env:
+            - name: ENV
+              value: "prod"
+            - name: CHECKS
+              value: "https://example.com,https://www.google.com"
+          ports: [{ containerPort: 8000 }]
+          readinessProbe:
+            httpGet: { path: /readyz, port: 8000 }
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits:   { cpu: 300m, memory: 192Mi }
