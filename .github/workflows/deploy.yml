@@ -1,0 +1,23 @@
+name: deploy
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: roll the cluster to the new image over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            IMAGE=ghcr.io/${{ github.repository_owner }}/opsboard-lab:$(echo ${{ github.event.workflow_run.head_sha }} | cut -c1-7)
+            sudo k3s kubectl set image deploy/opsboard opsboard=$IMAGE
+            sudo k3s kubectl rollout status deploy/opsboard --timeout=180s
+            sudo k3s kubectl get pods -l app=opsboard
