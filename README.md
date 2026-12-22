@@ -2,7 +2,7 @@
 
 A small status page that checks a few services and shows whether they are up.
 
-Live demo: http://<public-ip>/  (screenshot below)
+Live demo: running on AWS during the build and destroyed afterwards to avoid cost (screenshot below).
 
 ![screenshot](docs/screenshot.png)
 
@@ -34,22 +34,29 @@ open http://localhost:8000
 
 ## Deploy
 ```
-make up IMAGE=ghcr.io/<user>/opsboard:<tag>
+make up IMAGE=ghcr.io/<user>/opsboard-lab:<tag>
 curl -s -o /dev/null -w "%{http_code}\n" http://$(terraform -chdir=infra output -raw public_ip)/
 make down
 ```
 
 ## Cost
-Within the AWS free tier while running (t3.micro 750h/month + 16 GB gp3 of the 30 GB allowance, no NAT gateway).
+A single t3.micro with a 16 GB gp3 disk, with no NAT gateway. Free-tier or credit coverage depends on the AWS account.
 Destroyed at the end of every session with `make down`.
 
 ## What broke and how I fixed it
-1. The first deploy showed `ImagePullBackOff` because the GHCR package was private.
-   Fixed by making the package public (Settings -> Packages -> Change visibility).
-2. The status page returned 500 on the first request because `CHECKS` was empty in the
-   container environment. Fixed by setting a default in the app and an explicit env var.
-3. The pod was `OOMKilled` with a 64Mi limit. Fixed by measuring usage with
-   `kubectl top pod` and raising the limit to 192Mi.
+These happened while building this project; the first build used the same code, and I rebuilt it cleanly afterwards.
+1. `git push` was rejected because my GitHub CLI token lacked the `workflow` scope, so GitHub refused to accept
+   `.github/workflows/*.yml`. Fixed with `gh auth refresh -s workflow`.
+2. The Trivy step scanned `:<full-sha>` while the build pushed `:<7-char-sha>`, so it could not find the image.
+   Fixed by saving the image name in `$GITHUB_ENV` and using `${{ env.IMAGE }}`.
+3. The deploy workflow ran in parallel with CI, so it could try to roll out an image that was not built yet.
+   Fixed by triggering it with `workflow_run` only after `ci` succeeds on `main`.
+4. The Terraform starter failed validation (several arguments on one line, a subnet reference that does not exist).
+   I rewrote the blocks, let AWS pick the default subnet, and opened SSH (key-only) so GitHub-hosted runners can deploy.
+5. The first automatic deploy failed with "can't connect without a private SSH key" because the `EC2_SSH_KEY` secret was missing.
+   Fixed by setting the secret and re-running only the failed job.
+6. The page loaded in one browser but hung in another: the browser upgraded `http://` to `https://`, and the server serves plain HTTP only.
+   Next step is a domain with TLS.
 
 ## Next steps
 - Argo CD instead of a direct kubectl apply

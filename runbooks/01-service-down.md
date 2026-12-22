@@ -11,7 +11,7 @@ The status page is unavailable; no monitoring output for the user.
 2. sudo k3s kubectl get pods -o wide
 3. sudo k3s kubectl describe pod -l app=opsboard | tail -20
 4. sudo k3s kubectl logs deploy/opsboard --tail=100
-5. If the last image tag is the suspect: edit k8s/deployment.yaml to the previous tag, commit, redeploy
+5. If a bad release is the cause: sudo k3s kubectl rollout undo deploy/opsboard, then sudo k3s kubectl rollout status deploy/opsboard
 
 ## Escalate if
 Not mitigated in 20 minutes.
