@@ -39,7 +39,7 @@ def index():
         for r in results
     )
     down = sum(1 for r in results if not r["up"])
-    banner = "ALL SYSTEMS UP" if down == 0 else f"{down} SERVICE(S) DOWN"
+    banner = "ALL SYSTEMS UP (v2)" if down == 0 else f"{down} SERVICE(S) DOWN"
     return f"""<!doctype html>
 <html><head><meta charset="utf-8"><title>OpsBoard</title>
 <style>
