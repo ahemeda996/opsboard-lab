@@ -27,14 +27,18 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - run: |
-          TAG=${GITHUB_SHA::7}
-          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER}/opsboard-lab:$TAG
+      - name: Build
+        run: |
+          IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER}/opsboard-lab:${GITHUB_SHA::7}
           docker build -t "$IMAGE" app/
-          docker push "$IMAGE"
-          echo "IMAGE=$IMAGE" >> $GITHUB_ENV
-      - uses: aquasecurity/trivy-action@master
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+      # Pinned to one exact commit, so nobody else's later change can run here.
+      - name: Scan before publishing
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ env.IMAGE }}
           severity: HIGH,CRITICAL
-          exit-code: "0"
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Publish
+        run: docker push "$IMAGE"
